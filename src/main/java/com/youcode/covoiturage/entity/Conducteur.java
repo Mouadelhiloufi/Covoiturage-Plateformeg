@@ -42,9 +42,6 @@ public class Conducteur {
     @Builder.Default
     private List <Vehicule> vehicules= new ArrayList<>();
 
-//    @OneToMany(mappedBy = "conducteur")
-//    @Builder.Default
-//    private List<Trajet> trajets =new ArrayList<>();
 
 
 
