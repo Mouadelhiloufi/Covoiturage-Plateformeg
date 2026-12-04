@@ -1,11 +1,24 @@
 {
   "info": {
     "name": "Covoiturage API",
-    "description": "Collection Postman locale complete. Base URL: http://localhost:8087",
+    "description": "Commencer par creer un conducteur ou un passager dans la section correspondante. La requete enregistre automatiquement son profil et ses identifiants pour l'authentification Basic des autres requetes. Base URL: http://localhost:8087",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{authEmail}}", "type": "string" },
+      { "key": "password", "value": "{{authPassword}}", "type": "string" }
+    ]
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8087" },
+    { "key": "authEmail", "value": "" },
+    { "key": "authPassword", "value": "" },
+    { "key": "conducteurEmail", "value": "conducteur.postman@example.com" },
+    { "key": "conducteurPassword", "value": "Conducteur123!" },
+    { "key": "passagerEmail", "value": "passager.postman@example.com" },
+    { "key": "passagerPassword", "value": "Passager123!" },
     { "key": "conducteurId", "value": "1" },
     { "key": "passagerId", "value": "1" },
     { "key": "vehiculeId", "value": "2" },
@@ -13,6 +26,20 @@
     { "key": "reservationId", "value": "1" },
     { "key": "pointMonteeId", "value": "1" },
     { "key": "pointDescenteId", "value": "3" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const negativeScenarios = [\"Inscription passager invalide (400 attendu)\", \"Route protégée sans authentification (401 attendu)\"];",
+          "if (!negativeScenarios.includes(pm.info.requestName)) {",
+          "  pm.test(\"Réponse HTTP réussie\", function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+          "}"
+        ]
+      }
+    }
   ],
   "item": [
     {
@@ -23,10 +50,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"El Hiloufi\",\n  \"prenom\": \"Mouad\",\n  \"email\": \"mouad.elhiloufi@example.com\",\n  \"telephone\": \"0600000001\",\n  \"numeroPermis\": \"PERMIS-001\"\n}", "options": { "raw": { "language": "json" } } },
-            "url": "{{baseUrl}}/api/conducteurs"
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"El Hiloufi\",\n  \"prenom\": \"Mouad\",\n  \"email\": \"{{conducteurEmail}}\",\n  \"password\": \"{{conducteurPassword}}\",\n  \"telephone\": \"0600000001\",\n  \"numeroPermis\": \"PERMIS-001\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register/conducteur",
+            "auth": { "type": "noauth" }
           },
-          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json(); if (r.id) pm.collectionVariables.set(\"conducteurId\", r.id);"] } }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Inscription conducteur retourne 201\", function () { pm.response.to.have.status(201); });", "if (pm.response.code === 201) { const r = pm.response.json(); pm.expect(r.utilisateurId).to.be.a(\"number\"); pm.expect(r.profilId).to.be.a(\"number\"); if (r.profilId) pm.collectionVariables.set(\"conducteurId\", r.profilId); pm.collectionVariables.set(\"authEmail\", pm.variables.replaceIn(\"{{conducteurEmail}}\")); pm.collectionVariables.set(\"authPassword\", pm.variables.replaceIn(\"{{conducteurPassword}}\")); }"] } }]
         },
         { "name": "Lister", "request": { "method": "GET", "url": "{{baseUrl}}/api/conducteurs?page=0&size=10&sort=nom,asc" } },
         { "name": "Obtenir", "request": { "method": "GET", "url": "{{baseUrl}}/api/conducteurs/{{conducteurId}}" } },
@@ -50,10 +78,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Alaoui\",\n  \"prenom\": \"Sara\",\n  \"email\": \"sara.alaoui@example.com\",\n  \"telephone\": \"0600000002\"\n}", "options": { "raw": { "language": "json" } } },
-            "url": "{{baseUrl}}/api/passagers"
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Alaoui\",\n  \"prenom\": \"Sara\",\n  \"email\": \"{{passagerEmail}}\",\n  \"password\": \"{{passagerPassword}}\",\n  \"telephone\": \"0600000002\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register/passager",
+            "auth": { "type": "noauth" }
           },
-          "event": [{ "listen": "test", "script": { "exec": ["const r = pm.response.json(); if (r.id) pm.collectionVariables.set(\"passagerId\", r.id);"] } }]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Inscription passager retourne 201\", function () { pm.response.to.have.status(201); });", "if (pm.response.code === 201) { const r = pm.response.json(); pm.expect(r.utilisateurId).to.be.a(\"number\"); pm.expect(r.profilId).to.be.a(\"number\"); if (r.profilId) pm.collectionVariables.set(\"passagerId\", r.profilId); pm.collectionVariables.set(\"authEmail\", pm.variables.replaceIn(\"{{passagerEmail}}\")); pm.collectionVariables.set(\"authPassword\", pm.variables.replaceIn(\"{{passagerPassword}}\")); }"] } }]
         },
         { "name": "Lister", "request": { "method": "GET", "url": "{{baseUrl}}/api/passagers?page=0&size=10&sort=nom,asc" } },
         { "name": "Obtenir", "request": { "method": "GET", "url": "{{baseUrl}}/api/passagers/{{passagerId}}" } },
@@ -151,6 +180,31 @@
         },
         { "name": "Annuler une reservation", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/reservations/{{reservationId}}/annuler?passagerId={{passagerId}}" } },
         { "name": "Lister les reservations d'un passager", "request": { "method": "GET", "url": "{{baseUrl}}/api/reservations/passager/{{passagerId}}" } }
+      ]
+    },
+    {
+      "name": "Validation",
+      "item": [
+        {
+          "name": "Inscription passager invalide (400 attendu)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "noauth" },
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Test\",\n  \"prenom\": \"Validation\",\n  \"email\": \"validation.postman@example.com\",\n  \"telephone\": \"0600000003\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register/passager"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Les champs obligatoires manquants retournent 400\", function () { pm.response.to.have.status(400); });", "pm.test(\"La réponse identifie les erreurs de champs\", function () { pm.expect(pm.response.json().errors).to.be.an(\"object\"); });"] } }]
+        },
+        {
+          "name": "Route protégée sans authentification (401 attendu)",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/api/passagers?page=0&size=1"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test(\"Une requête non authentifiée retourne 401\", function () { pm.response.to.have.status(401); });"] } }]
+        }
       ]
     }
   ]
