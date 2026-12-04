@@ -26,4 +26,8 @@ public class Passager {
 
     @Column(nullable = false)
     private String telephone;
+
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "utilisateur_id", unique = true)
+    private Utilisateur utilisateur;
 }
