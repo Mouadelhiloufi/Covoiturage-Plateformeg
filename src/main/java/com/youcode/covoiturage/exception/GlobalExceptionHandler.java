@@ -8,6 +8,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -15,9 +17,10 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity handleNotFound(ResourceNotFoundException exception, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> handleNotFound(ResourceNotFoundException exception, HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
                 Map.of(
@@ -31,7 +34,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(BusinessRuleException.class)
-    public ResponseEntity handleBusinessRule(BusinessRuleException exception, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> handleBusinessRule(BusinessRuleException exception, HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(
                 Map.of(
@@ -45,7 +48,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity handleDuplicate(DataIntegrityViolationException exception, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> handleDuplicate(DataIntegrityViolationException exception, HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(
                 Map.of(
@@ -59,7 +62,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ForbiddenActionException.class)
-    public ResponseEntity handleForbidden(ForbiddenActionException exception, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenActionException exception, HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
                 Map.of(
@@ -73,7 +76,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity handleBadRequest(BadRequestException exception, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException exception, HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                 Map.of(
@@ -87,12 +90,12 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity handleValidation(MethodArgumentNotValidException exception, HttpServletRequest request) {
+    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException exception, HttpServletRequest request) {
 
         Map<String, String> fieldErrors = new LinkedHashMap<>();
         for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
-            assert fieldError.getDefaultMessage() != null;
-            fieldErrors.merge(fieldError.getField(), fieldError.getDefaultMessage(), (first, next) -> first + ", " + next);
+            String message = fieldError.getDefaultMessage() == null ? "Invalid value" : fieldError.getDefaultMessage();
+            fieldErrors.merge(fieldError.getField(), message, (first, next) -> first + ", " + next);
         }
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -107,8 +110,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity handleGeneric(Exception exception, HttpServletRequest request) {
-        exception.printStackTrace();
+    public ResponseEntity<Map<String, Object>> handleGeneric(Exception exception, HttpServletRequest request) {
+        logger.error("Unexpected error while handling request {}", request.getRequestURI(), exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
                 Map.of(
                         "status", 500,
@@ -119,4 +122,16 @@ public class GlobalExceptionHandler {
                 )
         );
     }
+
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    public ResponseEntity<Map<String, Object>> handleEmailAlreadyUsed(EmailAlreadyUsedException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "status", 409,
+                "error", "Conflict",
+                "message", exception.getMessage(),
+                "path", request.getRequestURI(),
+                "timestamp", Instant.now().toString()
+        ));
+    }
+
 }
