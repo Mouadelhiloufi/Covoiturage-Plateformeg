@@ -31,4 +31,14 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByPassagerIdWithDetails(@Param("passagerId") Long passagerId);
 
     List<Reservation> findByTrajetIdAndStatut(Long trajetId, StatutReservation statut);
+
+//    @Query("""
+//    select count(r) from Reservation r
+//    join r.trajet t
+//    where r.statut=StatutReservation.ANNULEE
+//    and r.dateReservation<current date
+//    and r.dateReservation<current date - 24
+//""")
+
+
 }
