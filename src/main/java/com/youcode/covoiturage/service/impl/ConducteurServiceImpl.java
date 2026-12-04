@@ -3,6 +3,7 @@ package com.youcode.covoiturage.service.impl;
 import com.youcode.covoiturage.dto.ConducteurRequest;
 import com.youcode.covoiturage.dto.ConducteurResponse;
 import com.youcode.covoiturage.entity.Conducteur;
+import com.youcode.covoiturage.entity.Reservation;
 import com.youcode.covoiturage.exception.BusinessRuleException;
 import com.youcode.covoiturage.exception.ResourceNotFoundException;
 import com.youcode.covoiturage.mapper.ConducteurMapper;
@@ -14,6 +15,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -77,4 +80,5 @@ public class ConducteurServiceImpl implements ConducteurService {
                 .findByNomContainingIgnoreCaseOrEmailContainingIgnoreCase(query, query, pageable)
                 .map(conducteurMapper::toResponse);
     }
+
 }
