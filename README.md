@@ -1,162 +1,111 @@
-# Covoiturage
+# Covoiturage API
 
-API REST de covoiturage développée avec **Java 17** et **Spring Boot 3.4.3**.
-L’application permet de gérer les conducteurs, passagers, véhicules, trajets,
-points d’arrêt et réservations.
-
-## Technologies
-
-- Java 17
-- Spring Boot 3.4.3
-- Spring Web
-- Spring Data JPA / Hibernate
-- Bean Validation
-- PostgreSQL 16
-- Maven Wrapper
-- Lombok et MapStruct
-- JUnit 5 / Mockito
+API REST de covoiturage développée en Java 17 et Spring Boot 3.4.3. Elle gère les comptes, conducteurs, passagers, véhicules, trajets, points d'arrêt et réservations.
 
 ## Prérequis
 
-- JDK 17 ou version supérieure compatible ;
-- Docker et Docker Compose (recommandé pour PostgreSQL) ;
+- JDK 17 ;
+- Docker Desktop avec Docker Compose, pour PostgreSQL ;
 - Git.
 
-Une installation globale de Maven n’est pas nécessaire : le projet fournit
-le Maven Wrapper.
+Maven n'a pas besoin d'être installé : le projet fournit le Maven Wrapper.
 
-## Installation
+## Installation et configuration
 
-```bash
+```shell
 git clone <url-du-depot>
 cd Covoiturage
-```
-
-### Démarrer PostgreSQL avec Docker
-
-Le fichier `docker-compose.yml` démarre une instance PostgreSQL 16 avec les
-paramètres utilisés par l’application :
-
-```bash
 docker compose up -d
 ```
 
+Le fichier `docker-compose.yml` démarre PostgreSQL 16 avec la configuration locale suivante :
+
 | Paramètre | Valeur |
 |---|---|
-| Base de données | `covoiturage_db` |
+| Base | `covoiturage_db` |
 | Utilisateur | `postgres` |
-| Mot de passe | `password` |
+| Mot de passe local | `password` |
 | Port hôte | `5435` |
 
-Pour arrêter le conteneur :
+L'API lit la configuration depuis `src/main/resources/application.yaml` et écoute sur le port `8087`. Adaptez les paramètres datasource si votre installation diffère. Pour une utilisation hors développement, remplacez les identifiants par des variables d'environnement/secrets et configurez HTTPS ; ne déployez pas les identifiants d'exemple.
 
-```bash
-docker compose down
-```
+Hibernate utilise `ddl-auto: update` pour le développement local. Pour une production, préférez des migrations versionnées et une configuration qui ne modifie pas le schéma au démarrage.
 
-## Configuration
+## Exécution
 
-La configuration se trouve dans
-`src/main/resources/application.yaml`. Par défaut, l’API utilise :
-
-```yaml
-server:
-  port: 8087
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5435/covoiturage_db
-    username: postgres
-    password: password
-```
-
-Adaptez ces valeurs à votre environnement. Hibernate utilise actuellement
-`ddl-auto: update` et crée ou met à jour automatiquement les tables.
-
-## Lancer l’application
-
-Sous Windows :
+Windows :
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Sous Linux ou macOS :
+Linux/macOS :
 
-```bash
+```shell
 ./mvnw spring-boot:run
 ```
 
-L’API est disponible à l’adresse <http://localhost:8087>.
+L'API est disponible à `http://localhost:8087`.
 
-## API disponible
+## Authentification
 
-Toutes les routes sont préfixées par `/api`.
+L'inscription est ouverte :
 
-| Ressource | Opérations principales |
+- `POST /api/auth/register/conducteur`
+- `POST /api/auth/register/passager`
+
+Les autres routes `/api/**` requièrent actuellement **HTTP Basic**. Dans Postman, sélectionnez **Authorization > Basic Auth**, avec l'e-mail et le mot de passe utilisés à l'inscription. Cette API ne délivre pas de JWT et ne possède pas de route de login par token. Voir [la documentation de sécurité](docs/SECURITY.md).
+
+## Endpoints
+
+| Ressource | Routes principales |
 |---|---|
-| `/conducteurs` | créer, consulter, modifier, lister et rechercher (`?q=`) |
-| `/passagers` | créer, consulter, modifier, lister et rechercher (`?q=`) |
-| `/vehicules` | créer, consulter par conducteur, modifier et supprimer |
-| `/trajets` | publier, consulter, rechercher, terminer et annuler |
-| `/reservations` | réserver, annuler et lister par passager |
+| Authentification | `POST /api/auth/register/conducteur`, `POST /api/auth/register/passager` |
+| Conducteurs | `GET/POST /api/conducteurs`, `GET/PUT /api/conducteurs/{id}`, `GET /api/conducteurs/search?q=...` |
+| Passagers | `GET/POST /api/passagers`, `GET/PUT /api/passagers/{id}`, `GET /api/passagers/search?q=...` |
+| Véhicules | `POST /api/vehicules`, `GET /api/vehicules/{id}`, `GET /api/vehicules/conducteur/{conducteurId}`, `PUT/DELETE /api/vehicules/{id}` |
+| Trajets | `POST /api/trajets`, `GET /api/trajets/{id}`, `GET /api/trajets/conducteur/{conducteurId}`, `GET /api/trajets/search`, `PATCH /api/trajets/{id}/terminer`, `PATCH /api/trajets/{id}/annuler` |
+| Réservations | `POST /api/reservations`, `GET /api/reservations/passager/{passagerId}`, `PATCH /api/reservations/{id}/annuler` |
 
-Les listes paginées acceptent les paramètres Spring Data `page`, `size` et
-`sort`. La recherche de trajets accepte `villeDepart`, `villeArrivee`,
-`date`, ainsi que les paramètres optionnels `prixMax` et `nbPlaces`.
+Les listes paginées acceptent `page`, `size` et `sort`. Les paramètres et corps JSON sont détaillés dans [la documentation API](docs/API.md).
 
-## Tester avec Postman
+## Vérification avec Postman
 
-Les fichiers suivants sont fournis à la racine du projet :
+Importez dans Postman :
 
-- `Covoiturage.postman_collection.json` : collection des requêtes REST ;
-- `Covoiturage.postman_environment.json` : environnement local avec
-  `baseUrl=http://localhost:8087`.
+- `Covoiturage.postman_collection.json` ;
+- `Covoiturage.postman_environment.json` (environnement local).
 
-Importez les deux fichiers dans Postman après avoir démarré PostgreSQL et
-l’application.
+Sélectionnez l'environnement, puis exécutez une des requêtes d'inscription avant les scénarios protégés. La collection renseigne l'authentification Basic à partir de l'inscription réussie et contient des exemples pour les ressources principales. Les requêtes d'écriture modifient la base locale.
 
-## Compilation et tests
+## Tests
 
-Compiler et empaqueter le projet :
-
-```powershell
-.\mvnw.cmd clean package
-```
-
-Exécuter les tests :
+Windows :
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-Les tests couvrent notamment le chargement du contexte Spring et les règles
-des services de trajets et de réservations.
+Linux/macOS :
 
-## Structure du projet
-
-```text
-Covoiturage/
-├── src/main/java/com/youcode/covoiturage/
-│   ├── controller/       # Contrôleurs REST
-│   ├── dto/              # Objets d’entrée et de sortie
-│   ├── entity/           # Entités JPA
-│   ├── mapper/           # Mappers MapStruct
-│   ├── repository/       # Repositories Spring Data
-│   ├── service/          # Services métier
-│   └── exception/        # Exceptions et gestion globale
-├── src/test/             # Tests unitaires et d’intégration
-├── docker-compose.yml
-├── pom.xml
-├── mvnw
-└── mvnw.cmd
+```shell
+./mvnw test
 ```
 
-## État du projet
+Pour compiler et créer l'artefact :
 
-Le socle REST et les principales fonctionnalités métier sont implémentés.
-L’authentification, l’autorisation et le paiement ne sont pas encore
-intégrés.
+```shell
+./mvnw clean package
+```
 
-## Licence
+Sous Windows, remplacez `./mvnw` par `.\mvnw.cmd`.
 
-Aucune licence n’est actuellement définie pour ce projet.
+## Documentation et suivi
+
+- [Sécurité Web et Spring Security](docs/SECURITY.md) : architecture et flux HTTP Basic avec diagrammes.
+- [Référence des endpoints](docs/API.md) : accès, paramètres, exemples et réponses.
+- [Suivi de projet importable dans Jira](docs/JIRA-IMPORT.csv) : tâches proposées et état constaté dans le dépôt. Ce fichier n'est pas un historique Jira synchronisé.
+
+## Technologies
+
+Java 17, Spring Boot 3.4.3, Spring Web, Spring Security, Spring Data JPA, Hibernate, PostgreSQL 16, Bean Validation, Lombok, MapStruct, JUnit 5 et Mockito.
