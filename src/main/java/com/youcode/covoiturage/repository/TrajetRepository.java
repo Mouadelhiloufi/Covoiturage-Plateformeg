@@ -1,5 +1,7 @@
 package com.youcode.covoiturage.repository;
 
+import com.youcode.covoiturage.entity.Passager;
+import com.youcode.covoiturage.entity.Reservation;
 import com.youcode.covoiturage.entity.Trajet;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -60,4 +62,27 @@ public interface TrajetRepository extends JpaRepository<Trajet, Long> {
             @Param("nbPlaces") Integer nbPlaces,
             Pageable pageable
     );
+
+
+//    @Query("""
+//    select distinct r.passager from Reservation r
+//    join r.pointMontee pm
+//    where r.statut = StatutReservation.CONFIRMEE
+//    and r.trajet.id= :trajetId
+//    and pm.ordre>= :ordreMin
+//    and r.montantTotal>= :montantMin
+//""")
+//    Page<Passager> findby(
+//            @Param("trajetId")Long trajetId,
+//            @Param("ordreMin")Integer ordreMin,
+//            @Param("montantMin")BigDecimal montantMin,
+//            Pageable page
+//    );
+
+
+
+
+
+
+
 }
