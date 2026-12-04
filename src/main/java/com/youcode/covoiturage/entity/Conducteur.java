@@ -42,6 +42,10 @@ public class Conducteur {
     @Builder.Default
     private List <Vehicule> vehicules= new ArrayList<>();
 
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(name = "utilisateur_id", unique = true)
+    private Utilisateur utilisateur;
+
 
 
 
